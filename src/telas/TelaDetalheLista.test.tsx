@@ -7,6 +7,7 @@ import type { Repositorios } from '../dados/repositorios'
 import { ErroArmazenamento } from '../dominio/erros'
 import { ProvedorCamadas } from '../navegacao/ProvedorCamadas'
 import { criarBancoDeTeste } from '../testes/bancoDeTeste'
+import { abrirDetalhe } from '../navegacao/rotas'
 import { TelaDetalheLista } from './TelaDetalheLista'
 
 let banco: BancoFeira
@@ -889,5 +890,186 @@ describe('zerar preços pela tela', () => {
     })
     expect(marcar).not.toHaveBeenCalled()
     expect(await concluidoNoBanco('Pimentão')).toBe(false)
+  })
+})
+
+function lupa(): HTMLElement {
+  return screen.getByRole('button', { name: 'Buscar item' })
+}
+
+function campoBusca(): HTMLInputElement {
+  return screen.getByRole('searchbox', { name: 'Buscar item' })
+}
+
+function buscar(texto: string) {
+  if (!screen.queryByRole('searchbox')) fireEvent.click(lupa())
+  fireEvent.change(campoBusca(), { target: { value: texto } })
+}
+
+const listaCompleta = [
+  'Abacaxi pérola',
+  'Pimentão',
+  'Concluídos (4)',
+  'Alface americana',
+  'Manga palmer',
+  'Ovos caipira',
+  'Tomate',
+]
+
+describe('buscar itens', () => {
+  it('o cabeçalho mostra a lupa com a lista carregada', async () => {
+    await renderizarPronta()
+    expect(lupa()).toBeEnabled()
+    expect(lupa()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('enquanto a lista carrega, a lupa fica escondida', async () => {
+    vi.spyOn(repositorios.itens, 'listar').mockReturnValue(new Promise(() => {}))
+    renderizar()
+    expect(lupa()).toBeDisabled()
+  })
+
+  it('com a lista sem itens, a lupa fica escondida', async () => {
+    await renderizarPronta([])
+    expect(lupa()).toBeDisabled()
+  })
+
+  it('a lupa abre o campo "Buscar item" vazio e focado, com todos os itens na tela', async () => {
+    await renderizarPronta()
+    fireEvent.click(lupa())
+    expect(campoBusca()).toHaveValue('')
+    expect(campoBusca()).toHaveFocus()
+    expect(campoBusca()).toHaveAttribute('maxLength', '80')
+    expect(lupa()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Fechar busca' })).toHaveTextContent('✕')
+    expect(ordemNaTela()).toEqual(listaCompleta)
+  })
+
+  it('"am" mostra só "Alface americana" em "Concluídos (1)" e o rodapé da lista inteira', async () => {
+    await renderizarPronta()
+    // Todos os itens têm "a".
+    buscar('a')
+    expect(ordemNaTela()).toEqual(listaCompleta)
+    buscar('am')
+    expect(ordemNaTela()).toEqual(['Concluídos (1)', 'Alface americana'])
+    expect(rodape()).toHaveTextContent('R$ 37,40')
+    expect(rodape()).toHaveTextContent('4 de 6 itens concluídos · previsto R$ 51,40')
+  })
+
+  it('"pimentao" mostra só "Pimentão", sem o rótulo "Concluídos"', async () => {
+    await renderizarPronta()
+    buscar('pimentao')
+    expect(ordemNaTela()).toEqual(['Pimentão'])
+  })
+
+  it('"alho " mostra "Nenhum item encontrado para “alho”." e mantém o rodapé', async () => {
+    await renderizarPronta()
+    buscar('alho ')
+    expect(screen.queryAllByRole('listitem')).toEqual([])
+    expect(screen.getByText('Nenhum item encontrado para “alho”.')).toBeInTheDocument()
+    expect(rodape()).toHaveTextContent('4 de 6 itens concluídos · previsto R$ 51,40')
+  })
+
+  it('marcar "Pimentão" com a busca "pim" o leva para "Concluídos (1)" e soma no total', async () => {
+    await renderizarPronta()
+    buscar('pim')
+    fireEvent.click(marcador('Pimentão'))
+    await waitFor(() => expect(marcador('Pimentão')).toBeChecked())
+    expect(ordemNaTela()).toEqual(['Concluídos (1)', 'Pimentão'])
+    expect(rodape()).toHaveTextContent('R$ 43,40')
+    expect(campoBusca()).toHaveValue('pim')
+  })
+
+  it('"✕" fecha a busca e mostra todos os itens', async () => {
+    await renderizarPronta()
+    buscar('tom')
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar busca' }))
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(ordemNaTela()).toEqual(listaCompleta)
+  })
+
+  it('a lupa com a busca aberta fecha a busca; ao abrir de novo, o campo vem vazio', async () => {
+    await renderizarPronta()
+    buscar('tom')
+    fireEvent.click(lupa())
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(ordemNaTela()).toEqual(listaCompleta)
+    fireEvent.click(lupa())
+    expect(campoBusca()).toHaveValue('')
+  })
+
+  it('Esc fecha a busca; Enter só tira o foco e mantém o filtro', async () => {
+    await renderizarPronta()
+    buscar('tom')
+    fireEvent.keyDown(campoBusca(), { key: 'Enter' })
+    expect(campoBusca()).not.toHaveFocus()
+    expect(ordemNaTela()).toEqual(['Concluídos (1)', 'Tomate'])
+    fireEvent.keyDown(campoBusca(), { key: 'Escape' })
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(ordemNaTela()).toEqual(listaCompleta)
+  })
+
+  it('salvar um item novo com a busca aberta fecha a busca e mostra o item na lista completa', async () => {
+    await renderizarPronta()
+    buscar('tom')
+    abrirNovoItem()
+    fireEvent.change(campo('Descrição'), { target: { value: 'Alho' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar item' }))
+    await screen.findByRole('button', { name: /^Alho/ })
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(ordemNaTela()).toEqual(['Abacaxi pérola', 'Alho', ...listaCompleta.slice(1)])
+  })
+
+  it('editar um item mantém a busca aberta com o filtro', async () => {
+    await renderizarPronta()
+    buscar('tom')
+    fireEvent.click(linha('Tomate'))
+    fireEvent.change(campo('Descrição'), { target: { value: 'Tomate italiano' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar item' }))
+    await screen.findByRole('button', { name: /^Tomate italiano/ })
+    expect(campoBusca()).toHaveValue('tom')
+    expect(ordemNaTela()).toEqual(['Concluídos (1)', 'Tomate italiano'])
+  })
+
+  it('o voltar do Android fecha a busca e continua no detalhe', async () => {
+    await renderizarPronta()
+    buscar('tom')
+    voltarDoAndroid()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(ordemNaTela()).toEqual(listaCompleta)
+    expect(screen.getByRole('heading', { level: 1, name: 'Feira do sábado' })).toBeInTheDocument()
+  })
+
+  it('com o painel aberto sobre a busca, o voltar do Android fecha só o painel', async () => {
+    await renderizarPronta()
+    buscar('tom')
+    fireEvent.click(linha('Tomate'))
+    voltarDoAndroid()
+    expect(screen.queryByRole('dialog', { name: 'Editar item' })).not.toBeInTheDocument()
+    expect(campoBusca()).toHaveValue('tom')
+    voltarDoAndroid()
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+  })
+
+  it('o "‹" com a busca aberta volta para Listas', async () => {
+    await criarItens(feiraDoSabado)
+    window.location.hash = '#/'
+    abrirDetalhe(idLista)
+    renderizar()
+    await screen.findByRole('button', { name: '+ Adicionar item' })
+    buscar('tom')
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    await waitFor(() => expect(window.location.hash).toBe('#/'))
+  })
+
+  it('excluir o último item com a busca aberta fecha a busca', async () => {
+    await renderizarPronta([{ descricao: 'Tomate', quantidade: 1, valorUnitarioCentavos: 100 }])
+    buscar('tom')
+    fireEvent.click(linha('Tomate'))
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir item' }))
+    fecharDialog('Excluir')
+    await screen.findByText('Nenhum item ainda. Toque em + para adicionar.')
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(lupa()).toBeDisabled()
   })
 })

@@ -65,6 +65,63 @@
   visibility: hidden;
 }
 
+.topo-detalhe-lupa svg {
+  display: block;
+}
+
+/* Lupa com a busca aberta. */
+.topo-detalhe-acao--ativa {
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+/* Faixa de busca abaixo do cabeçalho. .campo e .campo-icone vêm do Modal.css. */
+.busca {
+  flex: none;
+  padding: 0 14px 8px;
+}
+
+.busca .busca-campo {
+  height: 44px;
+  margin: 0;
+  padding: 0 4px 0 12px;
+}
+
+.busca .campo-icone {
+  display: grid;
+  place-items: center;
+}
+
+.busca input::placeholder {
+  color: #ffffff66;
+}
+
+/* Só o "✕" do app: esconde o botão de limpar do próprio campo de busca. */
+.busca input::-webkit-search-cancel-button,
+.busca input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.busca-fechar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-2);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.busca-fechar:active {
+  background: var(--superficie-pressionada);
+}
+
 /* Área dos itens: rola sozinha, acima do rodapé fixo. */
 .itens {
   flex: 1;

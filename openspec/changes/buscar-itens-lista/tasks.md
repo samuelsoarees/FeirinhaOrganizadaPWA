@@ -2,13 +2,13 @@ Cada tarefa segue o ciclo de TDD: escrever o teste com os valores da spec, ver o
 
 ## 1. Domínio
 
-- [ ] 1.1 `normalizarParaBusca` e `filtrarItens` em `src/dominio/itens.ts` (decisão 1 do design). Verificar: testes em `itens.test.ts`, um por cenário de "Filtrar itens pela descrição".
-- [ ] 1.2 Textos `buscarItem`, `fecharBusca` e `nenhumEncontrado` em `src/dominio/mensagens.ts` (decisão 6). Verificar: `npm run lint`, `npm test` e `npm run build` passam.
+- [x] 1.1 `normalizarParaBusca` e `filtrarItens` em `src/dominio/itens.ts` (decisão 1 do design). Verificar: testes em `itens.test.ts`, um por cenário de "Filtrar itens pela descrição".
+- [x] 1.2 Textos `buscarItem`, `fecharBusca` e `nenhumEncontrado` em `src/dominio/mensagens.ts` (decisão 6). Verificar: `npm run lint`, `npm test` e `npm run build` passam.
 
 ## 2. Tela de detalhe
 
-- [ ] 2.1 `useAnimacaoFlip` com `chaveSemAnimacao` (decisão 5). Verificar: teste em `useAnimacaoFlip.test.tsx`: trocar a chave não anima; trocar só a dependência continua animando.
-- [ ] 2.2 Lupa no cabeçalho, `BarraBusca` e lista filtrada (decisões 2, 3 e 4). Verificar: testes em `TelaDetalheLista.test.tsx`:
+- [x] 2.1 `useAnimacaoFlip` com `chaveSemAnimacao` (decisão 5). Verificar: teste em `useAnimacaoFlip.test.tsx`: trocar a chave não anima; trocar só a dependência continua animando.
+- [x] 2.2 Lupa no cabeçalho, `BarraBusca` e lista filtrada (decisões 2, 3 e 4). Verificar: testes em `TelaDetalheLista.test.tsx`:
   - o cabeçalho mostra a lupa com a lista carregada, e a esconde enquanto carrega e com a lista vazia;
   - a lupa abre o campo "Buscar item" com o foco;
   - digitar "am" mostra só "Alface americana" e "Concluídos (1)", com o rodapé da lista inteira;
@@ -19,7 +19,7 @@ Cada tarefa segue o ciclo de TDD: escrever o teste com os valores da spec, ver o
   - salvar um item novo com a busca aberta fecha a busca;
   - o `popstate` fecha a busca; com o painel aberto sobre a busca, fecha só o painel;
   - o "‹" com a busca aberta volta para Listas.
-- [ ] 2.3 Conferir a tela no navegador em 390 px (busca fechada, aberta, filtrada e sem resultado). Verificar: `npm run lint`, `npm test` e `npm run build` passam.
+- [x] 2.3 Conferir a tela no navegador em 390 px (busca fechada, aberta, filtrada e sem resultado). Verificar: `npm run lint`, `npm test` e `npm run build` passam.
 
 ## 3. Publicação e validação no celular
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Carregando } from '../componentes/Carregando'
 import { MenuInferior } from '../componentes/MenuInferior'
@@ -9,11 +9,13 @@ import { useOperacao } from '../componentes/useOperacao'
 import { useRepositorios } from '../componentes/useRepositorios'
 import { ErroNaoEncontrado } from '../dominio/erros'
 import { formatarReais } from '../dominio/formatacao'
-import { contarComPreco, ordenarItens, progressoConcluido, textoResumoRodape, type DadosItem, type Item } from '../dominio/itens'
+import { contarComPreco, filtrarItens, ordenarItens, progressoConcluido, textoResumoRodape, type DadosItem, type Item } from '../dominio/itens'
 import { resumirItens, type Lista } from '../dominio/listas'
 import { Mensagens } from '../dominio/mensagens'
-import { usePilhaCamadas } from '../navegacao/camadas'
+import { useCamada, usePilhaCamadas } from '../navegacao/camadas'
 import { voltarParaListas } from '../navegacao/rotas'
+import { BarraBusca } from './BarraBusca'
+import { IconeLupa } from './IconeLupa'
 import { LinhaItem } from './LinhaItem'
 import { useAnimacaoFlip } from './useAnimacaoFlip'
 import './TelaDetalheLista.css'
@@ -22,6 +24,8 @@ type EstadoTela =
   | { fase: 'carregando' }
   | { fase: 'pronta'; lista: Lista; itens: Item[] }
   | { fase: 'erro' }
+
+const SEM_ITENS: Item[] = []
 
 type EstadoPainel = { modo: 'novo' } | { modo: 'editar'; item: Item }
 
@@ -36,7 +40,13 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
   const [renomeando, setRenomeando] = useState(false)
   const [menuOpcoes, setMenuOpcoes] = useState(false)
   const [revelado, setRevelado] = useState<number | null>(null)
+  // null: busca fechada; '' : aberta sem texto. Não é guardada entre aberturas da lista.
+  const [busca, setBusca] = useState<string | null>(null)
   const saindo = useRef(false)
+
+  // A busca aberta é uma camada: o voltar do Android a fecha. Aberta antes do painel e do menu,
+  // fica embaixo deles na pilha.
+  useCamada(busca !== null, () => setBusca(null))
 
   // Lista que deixou de existir: depois do "Atenção", volta para Listas.
   const sairListaInexistente = useCallback(
@@ -45,6 +55,7 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
       saindo.current = true
       setPainel(null)
       setRenomeando(false)
+      setBusca(null)
       await dialogFechado
       await pilha.aguardarSemCamadas()
       voltarParaListas()
@@ -63,6 +74,8 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
     )
     if (resultado.status === 'ok') {
       setEstado({ fase: 'pronta', ...resultado.valor })
+      // Sem itens a lupa some; a busca não fica aberta sem ter o que buscar.
+      if (resultado.valor.itens.length === 0) setBusca(null)
     } else if (resultado.status === 'erro') {
       if (resultado.erro instanceof ErroNaoEncontrado) await sairListaInexistente(resultado.dialogFechado)
       else setEstado({ fase: 'erro' })
@@ -127,6 +140,8 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
     )
     if (resultado.status === 'ok') {
       setPainel(null)
+      // O item novo aparece na lista completa, mesmo que não combine com a busca.
+      if (painelAtual.modo === 'novo') setBusca(null)
       await carregar()
     } else if (resultado.status === 'erro' && resultado.erro instanceof ErroNaoEncontrado) {
       await tratarNaoEncontrado(resultado.erro, resultado.dialogFechado)
@@ -245,6 +260,23 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
     })
   }
 
+  // flushSync: o campo monta e recebe o foco ainda dentro do toque, senão o iPhone não abre o teclado.
+  const alternarBusca = () => {
+    setRevelado(null)
+    if (busca !== null) setBusca(null)
+    else flushSync(() => setBusca(''))
+  }
+
+  // Com a busca aberta, o history.back() do "‹" seria lido como o voltar que fecha a camada:
+  // fecha a busca, espera o history assentar e só então volta para Listas.
+  const voltar = async () => {
+    if (busca !== null) {
+      setBusca(null)
+      await pilha.aguardarSemCamadas()
+    }
+    voltarParaListas()
+  }
+
   const abrirRenomear = () => {
     flushSync(() => setRenomeando(true))
   }
@@ -266,12 +298,15 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
   }
 
   const lista = estado.fase === 'pronta' ? estado.lista : null
-  const itens = estado.fase === 'pronta' ? estado.itens : []
-  const pendentes = itens.filter((item) => !item.concluido)
-  const concluidos = itens.filter((item) => item.concluido)
+  const itens = estado.fase === 'pronta' ? estado.itens : SEM_ITENS
+  // A busca só muda o que aparece; os totais do rodapé são sempre da lista inteira.
+  const itensVisiveis = useMemo(() => (busca === null ? itens : filtrarItens(itens, busca)), [itens, busca])
+  const pendentes = itensVisiveis.filter((item) => !item.concluido)
+  const concluidos = itensVisiveis.filter((item) => item.concluido)
   const totais = resumirItens(itens)
   const listaItens = useRef<HTMLUListElement>(null)
-  useAnimacaoFlip(listaItens, itens)
+  // Filtrar não anima: as linhas não deslizam a cada letra digitada.
+  useAnimacaoFlip(listaItens, itensVisiveis, busca)
 
   const linha = (item: Item) => (
     <LinhaItem
@@ -288,10 +323,20 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
   return (
     <main className="tela-detalhe">
       <header className="topo-detalhe">
-        <button type="button" className="topo-detalhe-voltar" aria-label={Mensagens.geral.voltar} onClick={voltarParaListas}>
+        <button type="button" className="topo-detalhe-voltar" aria-label={Mensagens.geral.voltar} onClick={() => void voltar()}>
           ‹
         </button>
         <h1>{lista?.nome ?? ''}</h1>
+        <button
+          type="button"
+          className={`topo-detalhe-acao topo-detalhe-lupa${busca !== null ? ' topo-detalhe-acao--ativa' : ''}`}
+          aria-label={Mensagens.detalhe.buscarItem}
+          aria-expanded={busca !== null}
+          disabled={itens.length === 0}
+          onClick={alternarBusca}
+        >
+          <IconeLupa />
+        </button>
         <button
           type="button"
           className="topo-detalhe-acao"
@@ -312,9 +357,11 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
         </button>
       </header>
 
+      {busca !== null && <BarraBusca texto={busca} aoMudar={setBusca} aoFechar={() => setBusca(null)} />}
+
       {estado.fase === 'carregando' && <div className="espaco" />}
 
-      {estado.fase === 'pronta' && itens.length > 0 && (
+      {estado.fase === 'pronta' && itensVisiveis.length > 0 && (
         <div className="itens" data-rolagem>
           <ul className="itens-lista" ref={listaItens}>
             {pendentes.map(linha)}
@@ -325,6 +372,10 @@ export function TelaDetalheLista({ idLista }: { idLista: number }) {
       )}
 
       {estado.fase === 'pronta' && itens.length === 0 && <p className="itens-vazio">{Mensagens.detalhe.vazio}</p>}
+
+      {estado.fase === 'pronta' && itens.length > 0 && itensVisiveis.length === 0 && busca !== null && (
+        <p className="itens-vazio">{Mensagens.detalhe.nenhumEncontrado(busca)}</p>
+      )}
 
       {estado.fase === 'erro' && (
         <section className="estado">
