@@ -7,7 +7,7 @@ Cada tarefa segue o ciclo de TDD: escrever o teste com os valores da spec, ver o
 
 ## 2. Publicação e validação no celular
 
-- [ ] 2.1 Subir a versão com `npm version 26.12.0 --no-git-tag-version` e publicar na `main` com o OK do usuário. Verificar: o workflow fica verde e o rodapé de "Minhas Listas" mostra a nova versão.
+- [x] 2.1 Subir a versão com `npm version 26.12.0 --no-git-tag-version` e publicar na `main` com o OK do usuário. Verificar: o workflow fica verde e o rodapé de "Minhas Listas" mostra a nova versão.
 - [ ] 2.2 **Validação no celular: ponto de parada.** Roteiro no iPhone e no Android (app instalado):
   1. Abrir uma lista já existente: os pendentes e os concluídos aparecem em ordem alfabética.
   2. Incluir um item novo: ele entra na posição alfabética, não no fim.
