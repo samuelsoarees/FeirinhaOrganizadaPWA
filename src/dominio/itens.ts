@@ -74,6 +74,19 @@ export function ordenarItens(itens: readonly Item[]): Item[] {
   return [...itens].sort(compararItens)
 }
 
+// Texto comparável na busca: sem acentos, em minúsculas e sem os espaços das pontas ("Açaí" → "acai").
+export function normalizarParaBusca(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').trim()
+}
+
+// Itens cuja descrição contém o texto em qualquer parte, na ordem em que vieram.
+// Texto vazio (ou só com espaços) devolve todos.
+export function filtrarItens(itens: readonly Item[], textoBusca: string): readonly Item[] {
+  const procurado = normalizarParaBusca(textoBusca)
+  if (procurado === '') return itens
+  return itens.filter((item) => normalizarParaBusca(item.descricao).includes(procurado))
+}
+
 // "3 UN × R$ 2,00"
 export function textoDetalheItem(item: Pick<Item, 'quantidade' | 'unidade' | 'valorUnitarioCentavos'>): string {
   return Mensagens.itens.detalhe(item.quantidade, item.unidade, formatarReais(item.valorUnitarioCentavos))

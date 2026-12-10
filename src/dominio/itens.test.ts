@@ -4,6 +4,8 @@ import {
   centavosDoTextoDigitado,
   contarComPreco,
   erroItemNaoEncontrado,
+  filtrarItens,
+  normalizarParaBusca,
   ordenarItens,
   progressoConcluido,
   subtotalCentavos,
@@ -104,6 +106,54 @@ describe('ordenar itens', () => {
     const itens = [item(2, 'B', false), item(1, 'A', false)]
     ordenarItens(itens)
     expect(itens.map((i) => i.id)).toEqual([2, 1])
+  })
+})
+
+describe('filtrar itens pela descrição', () => {
+  const descricoes = (itens: Item[], texto: string) => filtrarItens(itens, texto).map((i) => i.descricao)
+
+  it('parte da descrição', () => {
+    const itens = [item(1, 'Tomate', false), item(2, 'Abacaxi pérola', false), item(3, 'Alface americana', false)]
+    expect(descricoes(itens, 'ame')).toEqual(['Alface americana'])
+  })
+
+  it('ignora maiúsculas, minúsculas e acentos', () => {
+    const itens = [item(1, 'Pimentão', false), item(2, 'Açaí', false), item(3, 'Tomate', false)]
+    expect(descricoes(itens, 'PIMENTAO')).toEqual(['Pimentão'])
+  })
+
+  it('acento no texto de busca', () => {
+    const itens = [item(1, 'Acai em polpa', false), item(2, 'Tomate', false)]
+    expect(descricoes(itens, 'açaí')).toEqual(['Acai em polpa'])
+  })
+
+  it('ignora os espaços das pontas', () => {
+    const itens = [item(1, 'Tomate', false), item(2, 'Pimentão', false)]
+    expect(descricoes(itens, '  tom  ')).toEqual(['Tomate'])
+  })
+
+  it('texto vazio devolve todos', () => {
+    const itens = ordenarItens([item(1, 'Tomate', false), item(2, 'Pimentão', false)])
+    expect(descricoes(itens, '   ')).toEqual(['Pimentão', 'Tomate'])
+    expect(descricoes(itens, '')).toEqual(['Pimentão', 'Tomate'])
+  })
+
+  it('mantém a ordem', () => {
+    const itens = ordenarItens([item(1, 'Manga palmer', true), item(2, 'Mamão', false), item(3, 'Maçã', false)])
+    expect(descricoes(itens, 'ma')).toEqual(['Maçã', 'Mamão', 'Manga palmer'])
+  })
+
+  it('nada encontrado', () => {
+    const itens = [item(1, 'Tomate', false), item(2, 'Pimentão', false)]
+    expect(descricoes(itens, 'alho')).toEqual([])
+  })
+
+  it('normaliza o texto para a busca', () => {
+    expect(normalizarParaBusca('  Açaí  ')).toBe('acai')
+  })
+
+  it('mensagem de nada encontrado com o texto sem os espaços das pontas', () => {
+    expect(Mensagens.detalhe.nenhumEncontrado('alho ')).toBe('Nenhum item encontrado para “alho”.')
   })
 })
 

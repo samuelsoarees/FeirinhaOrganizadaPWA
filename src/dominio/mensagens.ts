@@ -86,6 +86,9 @@ export const Mensagens = {
     nadaParaZerar: 'Nenhum item com preço para zerar.',
     falhaDesmarcar: 'Não foi possível desmarcar os itens. Tente novamente.',
     falhaZerar: 'Não foi possível zerar os preços. Tente novamente.',
+    buscarItem: 'Buscar item',
+    fecharBusca: 'Fechar busca',
+    nenhumEncontrado: (texto: string) => `Nenhum item encontrado para “${texto.trim()}”.`,
   },
   itens: {
     unidade: 'UN',
