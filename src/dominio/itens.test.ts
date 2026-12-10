@@ -67,16 +67,37 @@ describe('validar item', () => {
 })
 
 describe('ordenar itens', () => {
-  it('pendentes antes dos concluídos, cada grupo na ordem de inclusão', () => {
+  const descricoes = (itens: Item[]) => ordenarItens(itens).map((i) => i.descricao)
+
+  it('pendentes antes dos concluídos, cada grupo em ordem alfabética', () => {
     const itens = [item(1, 'Tomate', true), item(2, 'Abacaxi', false), item(3, 'Alface', true)]
-    expect(ordenarItens(itens).map((i) => i.descricao)).toEqual(['Abacaxi', 'Tomate', 'Alface'])
+    expect(descricoes(itens)).toEqual(['Abacaxi', 'Alface', 'Tomate'])
   })
 
-  it('desmarcar volta à posição de inclusão', () => {
-    const marcado = [item(1, 'Abacaxi', true), item(2, 'Pimentão', false), item(3, 'Tomate', false)]
-    expect(ordenarItens(marcado).map((i) => i.descricao)).toEqual(['Pimentão', 'Tomate', 'Abacaxi'])
+  it('ordem alfabética dentro do grupo, não a de inclusão', () => {
+    const itens = [item(1, 'Tomate', false), item(2, 'Pimentão', false), item(3, 'Abacaxi', false), item(4, 'Cebola', false)]
+    expect(descricoes(itens)).toEqual(['Abacaxi', 'Cebola', 'Pimentão', 'Tomate'])
+  })
+
+  it('ignora maiúsculas, minúsculas e acentos', () => {
+    const itens = [item(1, 'batata', false), item(2, 'Abóbora', false), item(3, 'Ameixa', false), item(4, 'Açaí', false)]
+    expect(descricoes(itens)).toEqual(['Abóbora', 'Açaí', 'Ameixa', 'batata'])
+  })
+
+  it('compara números pelo valor', () => {
+    expect(descricoes([item(1, 'Ovos 12', false), item(2, 'Ovos 6', false)])).toEqual(['Ovos 6', 'Ovos 12'])
+  })
+
+  it('descrições iguais ficam na ordem de inclusão', () => {
+    const itens = [item(2, 'tomate', false, 5), item(1, 'Tomate', false, 2)]
+    expect(ordenarItens(itens).map((i) => i.quantidade)).toEqual([2, 5])
+  })
+
+  it('desmarcar volta à posição alfabética', () => {
+    const marcado = [item(1, 'Abacaxi', false), item(2, 'Pimentão', true), item(3, 'Tomate', false)]
+    expect(descricoes(marcado)).toEqual(['Abacaxi', 'Tomate', 'Pimentão'])
     const desmarcado = marcado.map((i) => ({ ...i, concluido: false }))
-    expect(ordenarItens(desmarcado).map((i) => i.descricao)).toEqual(['Abacaxi', 'Pimentão', 'Tomate'])
+    expect(descricoes(desmarcado)).toEqual(['Abacaxi', 'Pimentão', 'Tomate'])
   })
 
   it('não altera a lista recebida', () => {

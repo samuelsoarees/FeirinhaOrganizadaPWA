@@ -117,17 +117,17 @@ describe('exibir a lista', () => {
     expect(screen.getByRole('button', { name: 'Renomear lista' })).toHaveTextContent('✎')
   })
 
-  it('pendentes primeiro e concluídos abaixo de "Concluídos (N)", cada grupo na ordem de inclusão', async () => {
+  it('pendentes primeiro e concluídos abaixo de "Concluídos (N)", cada grupo em ordem alfabética', async () => {
     await renderizarPronta()
     const textos = screen.getAllByRole('listitem').map((li) => li.querySelector('.item-desc')?.textContent ?? li.textContent)
     expect(textos).toEqual([
       'Abacaxi pérola',
       'Pimentão',
       'Concluídos (4)',
-      'Tomate',
       'Alface americana',
-      'Ovos caipira',
       'Manga palmer',
+      'Ovos caipira',
+      'Tomate',
     ])
   })
 
@@ -214,7 +214,7 @@ describe('cadastrar item', () => {
     expect(within(painel()).getByText('Subtotal').parentElement).toHaveTextContent('R$ 0,00')
   })
 
-  it('"Banana prata", 5 × R$ 0,75: o painel fecha e o item aparece como último pendente', async () => {
+  it('"Banana prata", 5 × R$ 0,75: o painel fecha e o item aparece entre os pendentes na posição alfabética', async () => {
     await renderizarPronta()
     abrirNovoItem()
     fireEvent.change(campo('Descrição'), { target: { value: 'Banana prata' } })
@@ -227,7 +227,7 @@ describe('cadastrar item', () => {
     expect(banana).toHaveTextContent('5 UN × R$ 0,75')
     expect(banana).toHaveTextContent('R$ 3,75')
     const textos = screen.getAllByRole('listitem').map((li) => li.textContent)
-    expect(textos.indexOf(banana.closest('li')!.textContent)).toBe(2)
+    expect(textos.indexOf(banana.closest('li')!.textContent)).toBe(1)
     expect(textos[3]).toBe('Concluídos (4)')
     expect(rodape()).toHaveTextContent('previsto R$ 55,15')
   })
@@ -403,11 +403,11 @@ describe('marcar e desmarcar item', () => {
     expect(ordemNaTela()).toEqual([
       'Abacaxi pérola',
       'Concluídos (5)',
-      'Tomate',
       'Alface americana',
+      'Manga palmer',
       'Ovos caipira',
       'Pimentão',
-      'Manga palmer',
+      'Tomate',
     ])
     expect(linha('Pimentão')).toHaveClass('item--ok')
     expect(rodape()).toHaveTextContent('R$ 43,40')
@@ -416,19 +416,19 @@ describe('marcar e desmarcar item', () => {
     expect(await concluidoNoBanco('Pimentão')).toBe(true)
   })
 
-  it('desmarcar "Tomate" volta à posição de inclusão, com o subtotal em cinza, e diminui o total', async () => {
+  it('desmarcar "Tomate" volta à posição alfabética, com o subtotal em cinza, e diminui o total', async () => {
     await renderizarPronta()
     fireEvent.click(marcador('Tomate'))
 
     await waitFor(() => expect(marcador('Tomate')).not.toBeChecked())
     expect(ordemNaTela()).toEqual([
-      'Tomate',
       'Abacaxi pérola',
       'Pimentão',
+      'Tomate',
       'Concluídos (3)',
       'Alface americana',
-      'Ovos caipira',
       'Manga palmer',
+      'Ovos caipira',
     ])
     expect(linha('Tomate')).not.toHaveClass('item--ok')
     expect(rodape()).toHaveTextContent('R$ 30,20')
@@ -482,7 +482,7 @@ describe('marcar e desmarcar item', () => {
     expect(naTela).toBe(await concluidoNoBanco('Pimentão'))
   })
 
-  it('dois toques, esperando cada um, voltam o item à posição de inclusão', async () => {
+  it('dois toques, esperando cada um, voltam o item à posição alfabética', async () => {
     await renderizarPronta()
     fireEvent.click(marcador('Pimentão'))
     await waitFor(() => expect(marcador('Pimentão')).toBeChecked())
@@ -722,7 +722,7 @@ async function quantosConcluidosNoBanco(): Promise<number> {
 }
 
 describe('desmarcar todos pela tela', () => {
-  it('confirmar volta todos para os pendentes na ordem de inclusão e atualiza o rodapé', async () => {
+  it('confirmar volta todos para os pendentes em ordem alfabética e atualiza o rodapé', async () => {
     await renderizarPronta()
     escolherOpcao('Desmarcar todos')
     expect(screen.queryByRole('dialog', { name: 'Opções da lista' })).not.toBeInTheDocument()
@@ -732,7 +732,7 @@ describe('desmarcar todos pela tela', () => {
     fecharDialog('Desmarcar')
 
     await waitFor(() => expect(screen.queryByText(/^Concluídos/)).not.toBeInTheDocument())
-    expect(ordemNaTela()).toEqual(['Tomate', 'Abacaxi pérola', 'Alface americana', 'Ovos caipira', 'Pimentão', 'Manga palmer'])
+    expect(ordemNaTela()).toEqual(['Abacaxi pérola', 'Alface americana', 'Manga palmer', 'Ovos caipira', 'Pimentão', 'Tomate'])
     expect(rodape()).toHaveTextContent('R$ 0,00')
     expect(rodape()).toHaveTextContent('0 de 6 itens concluídos · previsto R$ 51,40')
     expect(await quantosConcluidosNoBanco()).toBe(0)

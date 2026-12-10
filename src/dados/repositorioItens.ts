@@ -15,7 +15,7 @@ export class RepositorioItens {
     this.banco = banco
   }
 
-  // Itens da lista na ordem de exibição: pendentes e depois concluídos, cada grupo na ordem de inclusão.
+  // Itens da lista na ordem de exibição: pendentes e depois concluídos, cada grupo em ordem alfabética.
   listar(idLista: number): Promise<Item[]> {
     return protegido('listar', async () => {
       const registros = await this.banco.itens.where('idLista').equals(idLista).toArray()

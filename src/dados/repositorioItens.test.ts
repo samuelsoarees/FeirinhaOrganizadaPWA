@@ -67,7 +67,7 @@ describe('criar item', () => {
 })
 
 describe('listar itens', () => {
-  it('só os da lista, pendentes antes dos concluídos e cada grupo na ordem de inclusão', async () => {
+  it('só os da lista, pendentes antes dos concluídos e cada grupo em ordem alfabética', async () => {
     const outra = await repositorios.listas.inserir('Outra')
     const tomate = await repositorios.itens.inserir(idLista, { ...banana, descricao: 'Tomate' })
     await repositorios.itens.inserir(idLista, { ...banana, descricao: 'Abacaxi' })
@@ -81,8 +81,8 @@ describe('listar itens', () => {
     const itens = await repositorios.itens.listar(idLista)
     expect(itens.map((i) => [i.descricao, i.concluido])).toEqual([
       ['Abacaxi', false],
-      ['Tomate', true],
       ['Alface', true],
+      ['Tomate', true],
     ])
   })
 
@@ -184,10 +184,10 @@ describe('marcar e desmarcar item', () => {
     await expect(repositorios.itens.marcar(id, true)).resolves.toBeUndefined()
   })
 
-  it('desmarcar volta o item à posição de inclusão entre os pendentes', async () => {
+  it('desmarcar volta o item à posição alfabética entre os pendentes', async () => {
+    await repositorios.itens.inserir(idLista, { ...banana, descricao: 'Tomate' })
     const abacaxi = await repositorios.itens.inserir(idLista, { ...banana, descricao: 'Abacaxi' })
     await repositorios.itens.inserir(idLista, { ...banana, descricao: 'Pimentão' })
-    await repositorios.itens.inserir(idLista, { ...banana, descricao: 'Tomate' })
 
     await repositorios.itens.marcar(abacaxi, true)
     expect((await repositorios.itens.listar(idLista)).map((i) => i.descricao)).toEqual(['Pimentão', 'Tomate', 'Abacaxi'])
@@ -261,14 +261,14 @@ describe('desmarcar todos os itens da lista', () => {
     expect(depois).toEqual(antes.map((registro) => ({ ...registro, concluido: 0 })))
   })
 
-  it('os itens voltam à ordem de inclusão', async () => {
+  it('os itens vêm em ordem alfabética', async () => {
     await criarFeiraMista()
     await repositorios.itens.desmarcarTodos(idLista)
     expect((await repositorios.itens.listar(idLista)).map((item) => item.descricao)).toEqual([
       'Abacaxi',
-      'Tomate',
-      'Pimentão',
       'Alface',
+      'Pimentão',
+      'Tomate',
     ])
   })
 

@@ -59,10 +59,15 @@ export function contarComPreco(itens: readonly Pick<Item, 'valorUnitarioCentavos
   return itens.filter((item) => item.valorUnitarioCentavos > 0).length
 }
 
-// Pendentes primeiro e concluídos no fim; em cada grupo, a ordem de inclusão (id).
+// Fixo em pt-BR, como o dinheiro: a ordem não muda com o idioma do aparelho. Ignora maiúsculas,
+// minúsculas e acentos e compara números pelo valor ("Ovos 6" antes de "Ovos 12").
+const comparadorDescricao = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true })
+
+// Pendentes primeiro e concluídos no fim; em cada grupo, ordem alfabética da descrição
+// e, entre descrições iguais, a ordem de inclusão (id).
 export function compararItens(a: Item, b: Item): number {
   if (a.concluido !== b.concluido) return a.concluido ? 1 : -1
-  return a.id - b.id
+  return comparadorDescricao.compare(a.descricao, b.descricao) || a.id - b.id
 }
 
 export function ordenarItens(itens: readonly Item[]): Item[] {
