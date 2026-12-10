@@ -16,9 +16,9 @@ function simularLayout() {
   })
 }
 
-function Lista({ itens }: { itens: string[] }) {
+function Lista({ itens, filtro = '' }: { itens: string[]; filtro?: string }) {
   const raiz = useRef<HTMLUListElement>(null)
-  useAnimacaoFlip(raiz, itens)
+  useAnimacaoFlip(raiz, itens, filtro)
   return (
     <ul ref={raiz}>
       {itens.map((item) => (
@@ -88,5 +88,15 @@ describe('animação FLIP do item mudando de grupo', () => {
     const { rerender } = render(<Lista itens={['Abacaxi', 'Pimentão', 'Tomate']} />)
     rerender(<Lista itens={['Pimentão', 'Tomate', 'Abacaxi']} />)
     expect(animate).not.toHaveBeenCalled()
+  })
+
+  it('trocar a chave sem animação só mede as novas posições', () => {
+    const { rerender } = render(<Lista itens={['Abacaxi', 'Pimentão', 'Tomate']} />)
+    // Filtro "t": "Abacaxi" some e os outros sobem, sem deslizar.
+    rerender(<Lista itens={['Pimentão', 'Tomate']} filtro="t" />)
+    expect(animate).not.toHaveBeenCalled()
+    // Com o filtro mantido, "Pimentão" marcado desce e anima a partir da posição medida com o filtro.
+    rerender(<Lista itens={['Tomate', 'Pimentão']} filtro="t" />)
+    expect(animacoesPorItem()).toEqual({ Pimentão: 'translateY(-50px)', Tomate: 'translateY(50px)' })
   })
 })

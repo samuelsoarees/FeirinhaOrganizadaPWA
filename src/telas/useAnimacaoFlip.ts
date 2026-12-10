@@ -22,15 +22,19 @@ function deslocamentoEmAndamento(elemento: HTMLElement): number {
 // A cada mudança de `dependencia`, compara o `offsetTop` de cada elemento com o da renderização
 // anterior e anima o `transform` da posição antiga até a nova. O `offsetTop` não muda com a rolagem
 // nem com o próprio `transform`, então a medida só reflete a troca de lugar na lista.
-export function useAnimacaoFlip(raiz: RefObject<HTMLElement | null>, dependencia: unknown) {
+// Quando `chaveSemAnimacao` muda (o texto da busca, por exemplo), só mede as novas posições, sem animar.
+export function useAnimacaoFlip(raiz: RefObject<HTMLElement | null>, dependencia: unknown, chaveSemAnimacao?: unknown) {
   const posicoes = useRef(new Map<string, number>())
+  const chaveAnterior = useRef(chaveSemAnimacao)
 
   useLayoutEffect(() => {
     const anteriores = posicoes.current
     const novas = new Map<string, number>()
     posicoes.current = novas
     const elementos = raiz.current?.querySelectorAll<HTMLElement>('[data-flip]') ?? []
-    const animar = !prefereReduzirMovimento()
+    const chaveMudou = chaveAnterior.current !== chaveSemAnimacao
+    chaveAnterior.current = chaveSemAnimacao
+    const animar = !chaveMudou && !prefereReduzirMovimento()
 
     elementos.forEach((elemento) => {
       const chave = elemento.dataset.flip ?? ''
@@ -45,5 +49,5 @@ export function useAnimacaoFlip(raiz: RefObject<HTMLElement | null>, dependencia
         easing: 'cubic-bezier(0.2, 0, 0, 1)',
       })
     })
-  }, [raiz, dependencia])
+  }, [raiz, dependencia, chaveSemAnimacao])
 }
